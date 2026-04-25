@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🫎 MooseSudoku</title>
+  <style>
+    :root{
+      --bg:#f6efe3;
+      --panel:#fffaf2;
+      --ink:#1f2933;
+      --muted:#6b6258;
+      --line:#7a6b5b;
+      --heavy:#1f2933;
+      --accent:#8b5e34;
+      --accent2:#c49a6c;
+      --good:#c9f4cf;
+      --bad:#ffd0d0;
+      --fixed:#eee1ce;
+      --select:#d9ecff;
+      --same:#edf6ff;
+      --shadow:0 12px 30px rgba(38, 27, 17, .14);
+      --cell:min(9.8vw, 54px);
+    }
+
+    *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(196,154,108,.35), transparent 34rem),
+        linear-gradient(180deg, #fff8ee, var(--bg));
+    }
+
+    .app{
+      width:min(760px, 100%);
+      margin:0 auto;
+      padding:16px 14px 26px;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+
+    h1{
+      margin:0;
+      font-size:clamp(26px, 6vw, 42px);
+      letter-spacing:-.04em;
+    }
+
+    .pill{
+      background:rgba(255,255,255,.65);
+      border:1px solid rgba(122,107,91,.25);
+      border-radius:999px;
+      padding:8px 12px;
+      font-weight:700;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+
+    .board-wrap{
+      background:var(--panel);
+      border-radius:24px;
+      padding:14px;
+      box-shadow:var(--shadow);
+      border:1px solid rgba(122,107,91,.18);
+    }
+
+    .board{
+      width:calc(var(--cell) * 9);
+      height:calc(var(--cell) * 9);
+      margin:0 auto;
+      display:grid;
+      grid-template-columns:repeat(9, var(--cell));
+      grid-template-rows:repeat(9, var(--cell));
+      border:4px solid var(--heavy);
+      background:var(--heavy);
+      gap:0;
+      touch-action:manipulation;
+    }
+
+    .cell{
+      width:var(--cell);
+      height:var(--cell);
+      border:0;
+      border-right:1px solid var(--line);
+      border-bottom:1px solid var(--line);
+      background:#fffdf8;
+      color:var(--ink);
+      font-size:clamp(22px, 6vw, 34px);
+      font-weight:750;
+      text-align:center;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      user-select:none;
+      position:relative;
+    }
+
+    .cell:nth-child(3n){ border-right:3px solid var(--heavy); }
+    .cell:nth-child(9n){ border-right:0; }
+    .cell:nth-child(n+19):nth-child(-n+27),
+    .cell:nth-child(n+46):nth-child(-n+54){ border-bottom:3px solid var(--heavy); }
+    .cell:nth-child(n+73):nth-child(-n+81){ border-bottom:0; }
+
+    .cell.fixed{
+      background:var(--fixed);
+      font-weight:900;
+    }
+
+    .cell.selected{ background:var(--select); outline:3px solid #2d77c8; outline-offset:-3px; z-index:2; }
+    .cell.peer{ background:var(--same); }
+    .cell.good{ background:var(--good); }
+    .cell.bad{ background:var(--bad); color:#a31818; }
+    .cell.fixed.good{ background:#bddfbd; }
+    .cell.fixed.bad{ background:#f2bcbc; }
+
+    .controls{
+      display:grid;
+      grid-template-columns:repeat(5, 1fr);
+      gap:8px;
+      margin:14px auto 0;
+      max-width:calc(var(--cell) * 9);
+    }
+
+    button{
+      border:0;
+      border-radius:16px;
+      padding:12px 8px;
+      font-size:18px;
+      font-weight:800;
+      color:#fff;
+      background:linear-gradient(180deg, #9a6a3b, #70481f);
+      box-shadow:0 6px 14px rgba(70,48,27,.18);
+    }
+
+    button.secondary{ background:linear-gradient(180deg, #697586, #3f4a59); }
+    button.danger{ background:linear-gradient(180deg, #b24b4b, #772424); }
+    button:active{ transform:translateY(1px); }
+
+    .numbers{
+      display:grid;
+      grid-template-columns:repeat(5, 1fr);
+      gap:8px;
+      margin:14px auto 0;
+      max-width:calc(var(--cell) * 9);
+    }
+
+    .num{
+      min-height:52px;
+      font-size:24px;
+      background:linear-gradient(180deg, #ffffff, #eadcc8);
+      color:var(--ink);
+      border:1px solid rgba(122,107,91,.25);
+    }
+
+    .status{
+      min-height:28px;
+      margin:12px 0 0;
+      font-weight:800;
+      color:var(--muted);
+      text-align:center;
+    }
+
+    .toggle-row{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+
+    label{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      background:rgba(255,255,255,.65);
+      border:1px solid rgba(122,107,91,.25);
+      border-radius:999px;
+      padding:9px 12px;
+      font-weight:800;
+    }
+
+    textarea{
+      width:100%;
+      min-height:88px;
+      border-radius:16px;
+      border:1px solid rgba(122,107,91,.35);
+      padding:12px;
+      font-size:16px;
+      background:#fffaf2;
+      color:var(--ink);
+      resize:vertical;
+    }
+
+    details{
+      margin-top:14px;
+      background:rgba(255,255,255,.55);
+      border:1px solid rgba(122,107,91,.22);
+      border-radius:18px;
+      padding:10px 12px;
+    }
+
+    summary{ font-weight:900; cursor:pointer; }
+    .small{ color:var(--muted); font-size:14px; line-height:1.35; }
+
+    @media (max-width:420px){
+      .controls{ grid-template-columns:repeat(2,1fr); }
+      .numbers{ grid-template-columns:repeat(5,1fr); }
+      button{ font-size:16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>🫎 MooseSudoku</h1>
+      <div class="pill" id="timer">00:00</div>
+    </header>
+
+    <section class="board-wrap">
+      <div id="board" class="board" aria-label="Sudoku board"></div>
+
+      <div class="numbers" id="numbers"></div>
+
+      <div class="controls">
+        <button onclick="checkBoard()">Check</button>
+        <button class="secondary" onclick="solveBoard()">Solve</button>
+        <button class="secondary" onclick="loadBuiltIn()">Sample</button>
+        <button class="secondary" onclick="clearAnswers()">Clear</button>
+        <button class="danger" onclick="resetAll()">Reset</button>
+      </div>
+
+      <div class="toggle-row">
+        <label><input id="liveCheck" type="checkbox" checked /> Live red/green</label>
+        <label><input id="lockGivens" type="checkbox" checked /> Lock givens</label>
+      </div>
+
+      <div class="status" id="status">Tap a square, then tap a number.</div>
+    </section>
+
+    <details>
+      <summary>Load your own puzzle</summary>
+      <p class="small">Paste 81 characters. Use 0 or . for blanks. Example: <b>895613427...</b>. This version solves the puzzle locally, then uses that answer for checking.</p>
+      <textarea id="puzzleInput" placeholder="Paste 81 chars here, 0 or . for blanks"></textarea>
+      <div class="controls" style="grid-template-columns:1fr 1fr; max-width:none;">
+        <button onclick="loadFromText()">Load Puzzle</button>
+        <button class="secondary" onclick="exportState()">Export Current</button>
+      </div>
+    </details>
+  </main>
+
+<script>
+const samplePuzzle = "895613427321748569467925831973182645158467293246359718514896372632571984789234156";
+const sampleStart  = "895000027000700009400020000900080000000000000000050008000090002600001000780000156";
+
+let givens = Array(81).fill(0);
+let values = Array(81).fill(0);
+let solution = Array(81).fill(0);
+let selected = 0;
+let started = Date.now();
+
+const board = document.getElementById("board");
+const nums = document.getElementById("numbers");
+const statusEl = document.getElementById("status");
+const timerEl = document.getElementById("timer");
+
+function idx(r,c){ return r*9+c; }
+function row(i){ return Math.floor(i/9); }
+function col(i){ return i%9; }
+
+function buildBoard(){
+  board.innerHTML = "";
+  for(let i=0;i<81;i++){
+    const d = document.createElement("div");
+    d.className = "cell";
+    d.dataset.i = i;
+    d.onclick = () => selectCell(i);
+    board.appendChild(d);
+  }
+  nums.innerHTML = "";
+  for(let n=1;n<=9;n++){
+    const b = document.createElement("button");
+    b.className = "num";
+    b.textContent = n;
+    b.onclick = () => setNumber(n);
+    nums.appendChild(b);
+  }
+  const erase = document.createElement("button");
+  erase.className = "num";
+  erase.textContent = "⌫";
+  erase.onclick = () => setNumber(0);
+  nums.appendChild(erase);
+}
+
+function render(){
+  const live = document.getElementById("liveCheck").checked;
+  document.querySelectorAll(".cell").forEach((cell,i)=>{
+    cell.textContent = values[i] ? values[i] : "";
+    cell.className = "cell";
+    if(givens[i]) cell.classList.add("fixed");
+    if(i === selected) cell.classList.add("selected");
+    else if(row(i)===row(selected) || col(i)===col(selected) || sameBox(i,selected)) cell.classList.add("peer");
+    if(live && values[i] && solution[i]) cell.classList.add(values[i] === solution[i] ? "good" : "bad");
+  });
+  localStorage.setItem("mooseSudokuState", JSON.stringify({givens, values, solution, started}));
+}
+
+function sameBox(a,b){
+  return Math.floor(row(a)/3)===Math.floor(row(b)/3) && Math.floor(col(a)/3)===Math.floor(col(b)/3);
+}
+
+function selectCell(i){ selected = i; render(); }
+
+function setNumber(n){
+  if(document.getElementById("lockGivens").checked && givens[selected]) return setStatus("That square is a given. Unlock givens to edit.");
+  values[selected] = n;
+  setStatus(n ? `Placed ${n}.` : "Cleared square.");
+  render();
+}
+
+function setStatus(msg){ statusEl.textContent = msg; }
+
+function normalizePuzzle(text){
+  return (text || "").replace(/[^0-9.]/g, "").replace(/\./g,"0");
+}
+
+function loadPuzzle(text){
+  const s = normalizePuzzle(text);
+  if(s.length !== 81) return setStatus(`Need 81 cells. I see ${s.length}.`);
+  givens = [...s].map(ch => Number(ch));
+  values = [...givens];
+  const solved = solveArray([...givens]);
+  if(!solved) return setStatus("This puzzle does not solve cleanly. Check the givens.");
+  solution = solved;
+  started = Date.now();
+  selected = 0;
+  render();
+  setStatus("Puzzle loaded. Go make it cry.");
+}
+
+function loadBuiltIn(){ loadPuzzle(sampleStart); }
+function loadFromText(){ loadPuzzle(document.getElementById("puzzleInput").value); }
+
+function clearAnswers(){
+  values = values.map((v,i)=>givens[i] ? givens[i] : 0);
+  render();
+  setStatus("Answers cleared. Givens kept.");
+}
+
+function resetAll(){
+  givens = Array(81).fill(0); values = Array(81).fill(0); solution = Array(81).fill(0); selected = 0;
+  localStorage.removeItem("mooseSudokuState");
+  render(); setStatus("Blank board ready.");
+}
+
+function checkBoard(){
+  let wrong=0, empty=0;
+  for(let i=0;i<81;i++){
+    if(!values[i]) empty++;
+    else if(solution[i] && values[i] !== solution[i]) wrong++;
+  }
+  render();
+  if(wrong) setStatus(`${wrong} wrong. Red means the puzzle is judging you.`);
+  else if(empty) setStatus(`No mistakes so far. ${empty} blanks left.`);
+  else setStatus("Solved. Moose approved.");
+}
+
+function solveBoard(){
+  if(!solution.some(Boolean)){
+    const solved = solveArray([...values]);
+    if(!solved) return setStatus("Can’t solve this board as entered.");
+    solution = solved;
+  }
+  values = [...solution];
+  render();
+  setStatus("Solved.");
+}
+
+function exportState(){
+  const s = values.map(n=>n||0).join("");
+  navigator.clipboard?.writeText(s);
+  document.getElementById("puzzleInput").value = s;
+  setStatus("Current board copied/exported as 81 digits.");
+}
+
+function isValid(arr, pos, n){
+  const r=row(pos), c=col(pos);
+  for(let k=0;k<9;k++){
+    if(arr[idx(r,k)]===n) return false;
+    if(arr[idx(k,c)]===n) return false;
+  }
+  const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+  for(let rr=br;rr<br+3;rr++) for(let cc=bc;cc<bc+3;cc++) if(arr[idx(rr,cc)]===n) return false;
+  return true;
+}
+
+function solveArray(arr){
+  for(let i=0;i<81;i++){
+    const n = arr[i];
+    if(n<0 || n>9) return null;
+    if(n){ arr[i]=0; if(!isValid(arr,i,n)) return null; arr[i]=n; }
+  }
+  function backtrack(){
+    let best=-1, bestChoices=null;
+    for(let i=0;i<81;i++) if(!arr[i]){
+      const choices=[];
+      for(let n=1;n<=9;n++) if(isValid(arr,i,n)) choices.push(n);
+      if(choices.length===0) return false;
+      if(bestChoices===null || choices.length<bestChoices.length){ best=i; bestChoices=choices; }
+    }
+    if(best===-1) return true;
+    for(const n of bestChoices){ arr[best]=n; if(backtrack()) return true; arr[best]=0; }
+    return false;
+  }
+  return backtrack() ? arr : null;
+}
+
+function tick(){
+  const sec = Math.floor((Date.now()-started)/1000);
+  const m = String(Math.floor(sec/60)).padStart(2,"0");
+  const s = String(sec%60).padStart(2,"0");
+  timerEl.textContent = `${m}:${s}`;
+}
+
+buildBoard();
+const saved = localStorage.getItem("mooseSudokuState");
+if(saved){
+  try{ const st=JSON.parse(saved); givens=st.givens; values=st.values; solution=st.solution; started=st.started||Date.now(); }
+  catch(e){ loadPuzzle(sampleStart); }
+}else loadPuzzle(sampleStart);
+render(); setInterval(tick,1000); tick();
+
+document.addEventListener("keydown", e=>{
+  if(e.key >= "1" && e.key <= "9") setNumber(Number(e.key));
+  if(e.key === "Backspace" || e.key === "Delete" || e.key === "0") setNumber(0);
+  if(e.key === "ArrowRight") selectCell(Math.min(80, selected+1));
+  if(e.key === "ArrowLeft") selectCell(Math.max(0, selected-1));
+  if(e.key === "ArrowDown") selectCell(Math.min(80, selected+9));
+  if(e.key === "ArrowUp") selectCell(Math.max(0, selected-9));
+});
+</script>
+</body>
+</html>
