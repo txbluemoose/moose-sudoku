@@ -1,109 +1,143 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html>
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>MooseSudoku</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🫎 MooseSudoku v3</title>
 <style>
-  :root{
-    --bg:#f6efe5; --panel:#fffaf2; --ink:#241b14; --muted:#7b6a58;
-    --accent:#7a4b22; --accent2:#b97835; --line:#2a2119;
-    --cell:#fffdf8; --fixed:#f0dfc6; --select:#dcecff;
-    --green:#c7f4ca; --red:#ffd1d1; --note:#6b6258;
-    --shadow:0 12px 34px rgba(60,35,15,.16);
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(160deg,#f9f1e6,#efe0ca);color:var(--ink);min-height:100svh;}
-  header{padding:18px 16px 8px;text-align:center}
-  h1{margin:0;font-size:clamp(28px,6vw,44px);letter-spacing:.2px}
-  .sub{color:var(--muted);font-size:14px;margin-top:4px}
-  main{max-width:760px;margin:0 auto;padding:10px 14px 28px}
-  .card{background:rgba(255,250,242,.92);border:1px solid rgba(122,75,34,.18);border-radius:22px;box-shadow:var(--shadow);padding:14px;margin:12px 0}
-  .status{min-height:28px;text-align:center;color:var(--accent);font-weight:700;margin:2px 0 12px}
-  .boardWrap{display:flex;justify-content:center;}
-  .board{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,560px);height:min(94vw,560px);background:var(--line);border:4px solid var(--line);border-radius:10px;overflow:hidden;touch-action:manipulation;}
-  .cell{display:flex;align-items:center;justify-content:center;background:var(--cell);font-size:clamp(22px,6vw,42px);font-weight:750;position:relative;border-right:1px solid #8a7a68;border-bottom:1px solid #8a7a68;user-select:none;-webkit-user-select:none;}
-  .cell:nth-child(3n){border-right:3px solid var(--line)}
-  .cell:nth-child(9n){border-right:0}
-  .cell:nth-child(n+19):nth-child(-n+27), .cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid var(--line)}
-  .cell.selected{outline:4px solid #3b82f6;outline-offset:-4px;background:var(--select)}
-  .cell.peer{background:#edf6ff}
-  .cell.fixed{background:var(--fixed);color:#1d1712}
-  .cell.user{color:#1f5f9d}
-  .cell.correct{background:var(--green)}
-  .cell.wrong{background:var(--red)}
-  .notes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;padding:4px;color:var(--note);font-size:clamp(9px,2.2vw,15px);font-weight:650;line-height:1;}
-  .notes span{display:flex;align-items:center;justify-content:center;opacity:.92}
-  .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
-  button{border:0;border-radius:14px;background:#fff3df;color:var(--ink);font-weight:800;font-size:17px;padding:13px 8px;box-shadow:inset 0 0 0 1px rgba(122,75,34,.18);}
-  button.primary{background:linear-gradient(180deg,#9a612a,#754719);color:white}
-  button.danger{background:#ffe1dd;color:#8a1f16}
-  button.active{background:#243b53;color:white}
-  .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-  .wide{grid-column:1/-1}
-  textarea{width:100%;min-height:92px;border-radius:16px;border:1px solid rgba(122,75,34,.25);padding:12px;font:15px ui-monospace,SFMono-Regular,Menlo,monospace;background:#fffdf8;color:var(--ink)}
-  details{margin-top:10px;text-align:left} summary{cursor:pointer;font-weight:800;color:var(--accent)}
-  .help{color:var(--muted);font-size:13px;line-height:1.35}
-  @media (min-width:720px){.actions{grid-template-columns:repeat(4,1fr)}.pad{grid-template-columns:repeat(10,1fr)}}
+body { font-family: Arial; text-align:center; background:#f4f4f4; }
+.grid { display:grid; grid-template-columns:repeat(9,42px); gap:2px; justify-content:center; margin:20px auto; }
+.cell {
+  width:42px; height:42px; font-size:20px; text-align:center;
+  border:1px solid #333;
+}
+.cell:nth-child(3n) { border-right:3px solid black; }
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) { border-bottom:3px solid black; }
+
+.correct { background:#c8f7c5; }
+.wrong { background:#f7c5c5; }
+.given { background:#ddd; font-weight:bold; }
+
+button { margin:5px; padding:10px; font-size:16px; }
 </style>
 </head>
 <body>
-<header><h1>🫎 MooseSudoku</h1><div class="sub">Manual puzzle entry • solver • live checking • notes</div></header>
-<main>
-  <section class="card">
-    <div id="status" class="status">Enter givens, then tap Lock & Solve.</div>
-    <div class="boardWrap"><div id="board" class="board" aria-label="Sudoku board"></div></div>
-    <div class="pad" id="pad"></div>
-    <div class="actions">
-      <button id="noteBtn">Notes Off</button>
-      <button onclick="eraseCell()">Erase</button>
-      <button onclick="checkPuzzle()">Check</button>
-      <button onclick="revealCell()">Reveal Cell</button>
-      <button class="primary" onclick="lockAndSolve()">Lock & Solve</button>
-      <button onclick="newManual()">New Manual</button>
-      <button onclick="savePuzzle()">Save</button>
-      <button class="danger" onclick="clearAll()">Clear All</button>
-    </div>
-  </section>
-  <section class="card">
-    <details>
-      <summary>Load puzzle from text</summary>
-      <p class="help">Paste 81 characters. Use 0 or . for blanks. Example rows can be continuous or spaced.</p>
-      <textarea id="puzzleText" placeholder="530070000600195000..."></textarea>
-      <div class="actions"><button class="primary wide" onclick="loadTextPuzzle()">Load Text Puzzle</button></div>
-    </details>
-    <details>
-      <summary>How to use</summary>
-      <p class="help">First enter the printed numbers from the paper puzzle. Tap <b>Lock & Solve</b>. The app solves it internally, locks the givens, and then checks your entries. Green means correct, red means wrong. Use Notes mode for pencil marks.</p>
-    </details>
-  </section>
-</main>
+
+<h2>🫎 MooseSudoku v3</h2>
+
+<div class="grid" id="grid"></div>
+
+<div>
+<button onclick="lockPuzzle()">Lock & Solve</button>
+<button onclick="check()">Check</button>
+<button onclick="clearGrid()">Clear</button>
+<button onclick="scanPrompt()">Scan (manual)</button>
+</div>
+
 <script>
-const N=9; let board=Array(81).fill(0), fixed=Array(81).fill(false), solution=null, selected=0, notes=Array.from({length:81},()=>new Set()), noteMode=false, locked=false;
-const boardEl=document.getElementById('board'), padEl=document.getElementById('pad'), statusEl=document.getElementById('status'), noteBtn=document.getElementById('noteBtn');
-function setStatus(s){statusEl.textContent=s}
-function render(){boardEl.innerHTML=''; for(let i=0;i<81;i++){const d=document.createElement('div'); d.className='cell'; if(i===selected)d.classList.add('selected'); if(samePeer(i,selected)&&i!==selected)d.classList.add('peer'); if(fixed[i])d.classList.add('fixed'); else if(board[i])d.classList.add('user'); if(solution && board[i] && !fixed[i]) d.classList.add(board[i]===solution[i]?'correct':'wrong'); if(board[i]) d.textContent=board[i]; else if(notes[i].size){const n=document.createElement('div'); n.className='notes'; for(let k=1;k<=9;k++){const sp=document.createElement('span'); sp.textContent=notes[i].has(k)?k:''; n.appendChild(sp)} d.appendChild(n)} d.onclick=()=>{selected=i; render()}; boardEl.appendChild(d)} }
-function samePeer(a,b){return Math.floor(a/9)===Math.floor(b/9)||a%9===b%9||(Math.floor(a/27)===Math.floor(b/27)&&Math.floor((a%9)/3)===Math.floor((b%9)/3))}
-function makePad(){for(let n=1;n<=9;n++){const b=document.createElement('button'); b.textContent=n; b.onclick=()=>enterNum(n); padEl.appendChild(b)} const z=document.createElement('button'); z.textContent='⌫'; z.onclick=eraseCell; padEl.appendChild(z)}
-function enterNum(n){if(fixed[selected])return; if(noteMode && !board[selected]){notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n)} else {board[selected]=n; notes[selected].clear(); if(!locked) solution=null} autosave(); render()}
-function eraseCell(){if(fixed[selected])return; board[selected]=0; notes[selected].clear(); if(!locked) solution=null; autosave(); render()}
-noteBtn.onclick=()=>{noteMode=!noteMode; noteBtn.textContent=noteMode?'Notes On':'Notes Off'; noteBtn.classList.toggle('active',noteMode)};
-function valuesFromText(t){let chars=t.replace(/[^0-9.]/g,''); if(chars.length!==81) return null; return [...chars].map(ch=>ch==='.'?0:Number(ch))}
-function loadTextPuzzle(){const vals=valuesFromText(document.getElementById('puzzleText').value); if(!vals){setStatus('Need exactly 81 digits/dots. Blanks are 0 or .');return} board=vals.slice(); fixed=vals.map(v=>v>0); notes=Array.from({length:81},()=>new Set()); locked=false; solution=null; selected=0; setStatus('Loaded. Tap Lock & Solve to start checking.'); autosave(); render()}
-function lockAndSolve(){const givens=board.slice(); const solved=solveSudoku(givens.slice()); if(!solved){setStatus('No valid solution found. Check the givens.'); return} if(countSolutions(givens.slice(),2)!==1){setStatus('Puzzle solves, but it may not have a unique solution. Still locked.')} else setStatus('Locked and solved internally. Fill away.'); solution=solved; fixed=board.map(v=>v>0); locked=true; autosave(); render()}
-function checkPuzzle(){if(!solution){setStatus('Tap Lock & Solve first.');return} let wrong=0, empty=0; for(let i=0;i<81;i++){if(!board[i])empty++; else if(board[i]!==solution[i])wrong++} if(wrong) setStatus(`${wrong} wrong cell${wrong===1?'':'s'}. Red means nope.`); else if(empty) setStatus(`No mistakes. ${empty} empty cell${empty===1?'':'s'} left.`); else setStatus('Solved. Moose approved. 🫎') ; render()}
-function revealCell(){if(!solution){setStatus('Tap Lock & Solve first.');return} if(fixed[selected])return; board[selected]=solution[selected]; notes[selected].clear(); autosave(); render()}
-function newManual(){board=Array(81).fill(0);fixed=Array(81).fill(false);solution=null;locked=false;notes=Array.from({length:81},()=>new Set());selected=0;setStatus('Enter givens, then tap Lock & Solve.');autosave();render()}
-function clearAll(){if(confirm('Clear the whole puzzle?')) newManual()}
-function savePuzzle(){autosave(); setStatus('Saved locally on this iPad/browser.')}
-function autosave(){localStorage.setItem('mooseSudokuState',JSON.stringify({board,fixed,solution,selected,locked,notes:notes.map(s=>[...s])}))}
-function loadSaved(){try{const s=JSON.parse(localStorage.getItem('mooseSudokuState')||'null'); if(s){board=s.board||board;fixed=s.fixed||fixed;solution=s.solution||null;selected=s.selected||0;locked=!!s.locked;notes=(s.notes||notes).map(a=>new Set(a)); setStatus(locked?'Restored saved puzzle.':'Restored draft puzzle.')}}catch(e){}}
-function validPlacement(g,idx,n){const r=Math.floor(idx/9),c=idx%9,br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3; for(let k=0;k<9;k++){if(g[r*9+k]===n||g[k*9+c]===n)return false} for(let rr=0;rr<3;rr++)for(let cc=0;cc<3;cc++)if(g[(br+rr)*9+bc+cc]===n)return false; return true}
-function findBestEmpty(g){let best=-1,bestC=null; for(let i=0;i<81;i++) if(!g[i]){let cand=[]; for(let n=1;n<=9;n++) if(validPlacement(g,i,n)) cand.push(n); if(cand.length===0)return {idx:i,cand:[]}; if(best<0||cand.length<bestC.length){best=i;bestC=cand;if(cand.length===1)break}} return best<0?null:{idx:best,cand:bestC}}
-function solveSudoku(g){const spot=findBestEmpty(g); if(spot===null)return g; if(spot.cand.length===0)return null; for(const n of spot.cand){g[spot.idx]=n; const res=solveSudoku(g); if(res)return res; g[spot.idx]=0} return null}
-function countSolutions(g,limit){let count=0; function backtrack(){if(count>=limit)return; const spot=findBestEmpty(g); if(spot===null){count++;return} if(spot.cand.length===0)return; for(const n of spot.cand){g[spot.idx]=n; backtrack(); g[spot.idx]=0; if(count>=limit)return}} backtrack(); return count}
-document.addEventListener('keydown',e=>{if(/[1-9]/.test(e.key))enterNum(Number(e.key)); if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')eraseCell(); const r=Math.floor(selected/9),c=selected%9; if(e.key==='ArrowUp')selected=Math.max(0,r-1)*9+c; if(e.key==='ArrowDown')selected=Math.min(8,r+1)*9+c; if(e.key==='ArrowLeft')selected=r*9+Math.max(0,c-1); if(e.key==='ArrowRight')selected=r*9+Math.min(8,c+1); render()});
-makePad(); loadSaved(); render();
+let solution = null;
+let gridEl = document.getElementById("grid");
+
+for (let i=0;i<81;i++){
+  let input=document.createElement("input");
+  input.className="cell";
+  input.maxLength=1;
+  input.oninput=()=>validate();
+  gridEl.appendChild(input);
+}
+
+function getGrid(){
+  let cells=[...document.querySelectorAll(".cell")];
+  let grid=[];
+  for(let r=0;r<9;r++){
+    grid[r]=[];
+    for(let c=0;c<9;c++){
+      let val=parseInt(cells[r*9+c].value)||0;
+      grid[r][c]=val;
+    }
+  }
+  return grid;
+}
+
+function setGrid(grid){
+  let cells=document.querySelectorAll(".cell");
+  grid.flat().forEach((v,i)=>{
+    cells[i].value=v||"";
+  });
+}
+
+function solveSudoku(board){
+  for(let r=0;r<9;r++){
+    for(let c=0;c<9;c++){
+      if(board[r][c]===0){
+        for(let n=1;n<=9;n++){
+          if(valid(board,r,c,n)){
+            board[r][c]=n;
+            if(solveSudoku(board)) return true;
+            board[r][c]=0;
+          }
+        }
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function valid(b,r,c,n){
+  for(let i=0;i<9;i++){
+    if(b[r][i]==n||b[i][c]==n) return false;
+  }
+  let br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+  for(let i=0;i<3;i++){
+    for(let j=0;j<3;j++){
+      if(b[br+i][bc+j]==n) return false;
+    }
+  }
+  return true;
+}
+
+function lockPuzzle(){
+  let board=getGrid();
+  let copy=JSON.parse(JSON.stringify(board));
+  if(!solveSudoku(copy)){
+    alert("Invalid puzzle!");
+    return;
+  }
+  solution=copy;
+  document.querySelectorAll(".cell").forEach(c=>{
+    if(c.value) c.classList.add("given");
+  });
+  alert("Solved and locked!");
+}
+
+function validate(){
+  if(!solution) return;
+  let cells=document.querySelectorAll(".cell");
+  cells.forEach((cell,i)=>{
+    let r=Math.floor(i/9),c=i%9;
+    let val=parseInt(cell.value);
+    cell.classList.remove("correct","wrong");
+    if(!val) return;
+    if(val===solution[r][c]) cell.classList.add("correct");
+    else cell.classList.add("wrong");
+  });
+}
+
+function check(){ validate(); }
+
+function clearGrid(){
+  document.querySelectorAll(".cell").forEach(c=>{
+    c.value="";
+    c.classList.remove("correct","wrong","given");
+  });
+  solution=null;
+}
+
+function scanPrompt(){
+  alert("Camera OCR comes next. For now, enter puzzle manually.");
+}
 </script>
+
 </body>
 </html>
